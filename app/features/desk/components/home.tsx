@@ -1,22 +1,7 @@
-import {
-  ArrowLeft,
-  ArrowLeftIcon,
-  ArrowRightIcon,
-  BookTextIcon,
-  CalendarCheckIcon,
-  ClockIcon,
-  CommandIcon,
-  EllipsisVerticalIcon,
-  HandCoins,
-  PackageIcon,
-} from "lucide-react";
+import { ArrowRightIcon, EllipsisVerticalIcon } from "lucide-react";
 import { Link, useLoaderData } from "react-router";
-import AccountingSummaryCard from "~/features/accounting/accounting-summary-card";
-import PartnerSummaryCard from "~/features/partner/components/partner-summary-card";
-import TodayPrayerTimesCard from "~/features/prayer-times/components/today-prayer-times-card";
-import ProductSummaryCard from "~/features/product/components/product-summary-card";
-import { DeskLiveClock } from "./live-clock";
 import { clientLoader } from "../routes/desk";
+
 import {
   Item,
   ItemActions,
@@ -27,7 +12,7 @@ import {
   ItemTitle,
 } from "~/components/ui/item";
 import { Button } from "~/components/ui/button";
-import { Avatar, AvatarFallback, AvatarImage } from "~/components/ui/avatar";
+import { Avatar, AvatarFallback } from "~/components/ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -35,6 +20,84 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "~/components/ui/dropdown-menu";
+import { homeMenuRegistry } from "../menu-list";
+import type { Menu } from "../types/menu";
+
+function MenuTitle({ to, label }: Menu) {
+  if (to) {
+    return (
+      <ItemTitle>
+        <Link to={to}>{label}</Link>
+      </ItemTitle>
+    );
+  }
+
+  return <ItemTitle>{label}</ItemTitle>;
+}
+
+function MenuActionButton({ to }: Menu) {
+  if (to) {
+    return (
+      <Button
+        nativeButton={false}
+        size="icon"
+        variant="outline"
+        render={
+          <Link to={to}>
+            <ArrowRightIcon />
+          </Link>
+        }
+      />
+    );
+  }
+
+  return null;
+}
+
+function MenuActions(menu: Menu) {
+  const { actions } = menu;
+  if (actions?.length) {
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button size="icon" variant="outline">
+              <EllipsisVerticalIcon />
+            </Button>
+          }
+        />
+        <DropdownMenuContent>
+          <DropdownMenuGroup>
+            {actions.map((action) => {
+              const ActionIcon = action.Icon;
+
+              if (action.to) {
+                return (
+                  <DropdownMenuItem
+                    key={action.label}
+                    render={
+                      <Link to={action.to}>
+                        <ActionIcon />
+                        <span>{action.label}</span>
+                      </Link>
+                    }
+                  />
+                );
+              }
+              return (
+                <DropdownMenuItem key={action.label}>
+                  {action.label}
+                </DropdownMenuItem>
+              );
+            })}
+          </DropdownMenuGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    );
+  }
+
+  return <MenuActionButton {...menu} />;
+}
 
 export default function Home() {
   const { user } = useLoaderData<typeof clientLoader>();
@@ -56,128 +119,46 @@ export default function Home() {
         </div>
       </header>
       <main className="grid gap-2">
-        <div className="grid gap-1">
-          <h2>Keagamaan</h2>
-          <ItemGroup className="grid gap-0">
-            <Item variant="outline">
-              <ItemMedia variant="icon">
-                <span className="text-background flex size-6 items-center justify-center rounded bg-amber-600">
-                  <ClockIcon />
-                </span>
-              </ItemMedia>
-              <ItemContent>
-                <ItemTitle>
-                  <Link to="/desk/prayer">Jadwal Shalat</Link>
-                </ItemTitle>
-                <ItemDescription>
-                  Jadwal shalat harian, mingguan dan bulanan.
-                </ItemDescription>
-              </ItemContent>
-              <ItemActions>
-                <DropdownMenu>
-                  <DropdownMenuTrigger
-                    render={
-                      <Button size="icon" variant="outline">
-                        <EllipsisVerticalIcon />
-                      </Button>
-                    }
-                  />
-                  <DropdownMenuContent>
-                    <DropdownMenuGroup>
-                      <DropdownMenuItem
-                        render={
-                          <Link to="/desk/prayer?today=true">
-                            <CalendarCheckIcon /> <span>Jadwal Hari Ini</span>
-                          </Link>
-                        }
-                      />
-                    </DropdownMenuGroup>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </ItemActions>
-            </Item>
-            <Item variant="outline">
-              <ItemMedia variant="icon">
-                <span className="text-background flex size-6 items-center justify-center rounded bg-emerald-600">
-                  <BookTextIcon />
-                </span>
-              </ItemMedia>
-              <ItemContent>
-                <ItemTitle>Al-Qur'an</ItemTitle>
-                <ItemDescription>
-                  Baca Al-Qur'an dengan terjemahan dan suara.
-                </ItemDescription>
-              </ItemContent>
-              <ItemActions>
-                <Button
-                  nativeButton={false}
-                  size="icon"
-                  variant="outline"
-                  render={
-                    <Link to="/muslim/prayer">
-                      <ArrowRightIcon />
-                    </Link>
-                  }
-                />
-              </ItemActions>
-            </Item>
-          </ItemGroup>
-        </div>
-        <div>
-          <h2>Keuangan</h2>
-          <ItemGroup>
-            <Item variant="outline">
-              <ItemMedia variant="icon">
-                <span className="text-background flex size-6 items-center justify-center rounded bg-pink-600">
-                  <HandCoins />
-                </span>
-              </ItemMedia>
-              <ItemContent>
-                <ItemTitle>Keuangan</ItemTitle>
-                <ItemDescription>
-                  Catat pemasukan dan pengeluaran.
-                </ItemDescription>
-              </ItemContent>
-              <ItemActions>
-                <Button
-                  nativeButton={false}
-                  size="icon"
-                  variant="outline"
-                  render={
-                    <Link to="/desk/accounting">
-                      <ArrowRightIcon />
-                    </Link>
-                  }
-                />
-              </ItemActions>
-            </Item>
-            <Item variant="outline">
-              <ItemMedia variant="icon">
-                <span className="text-background flex size-6 items-center justify-center rounded bg-violet-600">
-                  <PackageIcon />
-                </span>
-              </ItemMedia>
-              <ItemContent>
-                <ItemTitle>Produk</ItemTitle>
-                <ItemDescription>
-                  Tambah dan ubah informasi produk.
-                </ItemDescription>
-              </ItemContent>
-              <ItemActions>
-                <Button
-                  nativeButton={false}
-                  size="icon"
-                  variant="outline"
-                  render={
-                    <Link to="/desk/products">
-                      <ArrowRightIcon />
-                    </Link>
-                  }
-                />
-              </ItemActions>
-            </Item>
-          </ItemGroup>
-        </div>
+        {homeMenuRegistry.map((group) => {
+          const GroupIcon = group.Icon;
+          return (
+            <section key={group.label} className="grid gap-1">
+              <h2 className="flex items-center gap-2">
+                <GroupIcon className="size-4" />
+                {group.label}
+              </h2>
+              <ItemGroup className="grid gap-0 md:grid-cols-3 md:gap-4">
+                {group.children?.map((menu) => {
+                  const MenuIcon = menu.Icon;
+                  return (
+                    <Item
+                      key={menu.label}
+                      variant="outline"
+                      className="not-first:border-t-0 md:not-first:border-t"
+                    >
+                      <ItemMedia variant="icon">
+                        <span
+                          className={`text-background flex size-6 items-center justify-center rounded ${menu.color ?? "bg-primary"}`}
+                        >
+                          <MenuIcon />
+                        </span>
+                      </ItemMedia>
+                      <ItemContent>
+                        <ItemTitle>
+                          <MenuTitle {...menu} />
+                        </ItemTitle>
+                        <ItemDescription>{menu.description}</ItemDescription>
+                      </ItemContent>
+                      <ItemActions>
+                        <MenuActions {...menu} />
+                      </ItemActions>
+                    </Item>
+                  );
+                })}
+              </ItemGroup>
+            </section>
+          );
+        })}
       </main>
     </div>
   );

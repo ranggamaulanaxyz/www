@@ -1,5 +1,11 @@
 import { type RouteConfig, index, route } from "@react-router/dev/routes";
 
+const muslim = [
+  route("muslim", "features/muslim/routes/muslim.tsx", [
+    index("features/muslim/routes/dashboard.tsx"),
+  ]),
+] satisfies RouteConfig;
+
 const accounting = [
   route("accounting", "features/accounting/routes/accounting.tsx", [
     route("moves", "features/accounting/routes/account-move.tsx", [
@@ -63,6 +69,7 @@ const partner = [
 const desk = [
   route("/desk", "features/desk/routes/desk.tsx", [
     route("dashboard", "features/desk/routes/dashboard.tsx"),
+    ...muslim,
     ...partner,
     ...accounting,
     ...product,

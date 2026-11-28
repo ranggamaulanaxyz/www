@@ -1,6 +1,5 @@
 import { SidebarInset, SidebarProvider } from "~/components/ui/sidebar";
 import DeskSidebar from "../components/sidebar";
-import BottomNavbar from "../components/bottom-navbar";
 import { Outlet, useOutlet } from "react-router";
 import { Fragment } from "react/jsx-runtime";
 import Home from "../components/home";
@@ -9,7 +8,7 @@ import {
   authMiddleware,
   userOnlyMiddleware,
 } from "~/features/auth/middlewares.server";
-import { getTodayPrayerTimes } from "~/features/prayer-times/services/prayer-time";
+import { getTodayPrayerTimes } from "~/features/muslim/services/prayer-time";
 import { supabaseClientContext } from "~/context";
 import { getUserBySession } from "~/features/auth/sevices/user";
 import { useEffect } from "react";
@@ -32,14 +31,13 @@ export async function clientLoader({ context }: Route.ClientLoaderArgs) {
     tz: user?.timeZone,
   });
 
+  registerServiceWorker();
+
   return { todayPrayerTimesPromise, user };
 }
 
 export default function Desk() {
   const outlet = useOutlet();
-  useEffect(() => {
-    registerServiceWorker();
-  }, []);
 
   if (!outlet) {
     return <Home />;
