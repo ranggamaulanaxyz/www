@@ -3,6 +3,7 @@ import { type RouteConfig, index, route } from "@react-router/dev/routes";
 const muslim = [
   route("muslim", "features/muslim/routes/muslim.tsx", [
     index("features/muslim/routes/dashboard.tsx"),
+    route("prayer/times", "features/muslim/routes/prayer-times.tsx"),
   ]),
 ] satisfies RouteConfig;
 
@@ -90,6 +91,7 @@ const website = [route("/my/contact", "features/website/routes/contact.tsx")];
 
 export default [
   index("features/website/routes/home.tsx"),
+  route("/test-combobox", "features/muslim/routes/test-combobox.tsx"),
   ...website,
   ...auth,
   ...desk,

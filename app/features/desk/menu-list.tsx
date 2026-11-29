@@ -60,7 +60,6 @@ export const menuRegistry = [
                 label: "Bulan Ini",
                 to: {
                   pathname: "/desk/muslim/prayer/times",
-                  search: "?today=true",
                 },
                 Icon: CalendarCheckIcon,
               },

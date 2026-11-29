@@ -5,6 +5,8 @@ export const citySchema = z.object({
   lokasi: z.string("Lokasi kota tidak valid."),
 });
 
+export type PrayerLocation = z.infer<typeof citySchema>;
+
 export const fetchCityResponseSchema = z.object({
   status: z.boolean(),
   message: z.string(),

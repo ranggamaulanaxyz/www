@@ -4,6 +4,9 @@ import type { Route } from "./+types/muslim";
 import { getSidebarMenuList } from "~/features/desk/menu-list";
 
 export const handle = {
+  breadcrumb: {
+    label: "Muslim",
+  },
   sidebarMenuRegistry: () => {
     return getSidebarMenuList("religion");
   },
