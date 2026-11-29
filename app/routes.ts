@@ -91,7 +91,6 @@ const website = [route("/my/contact", "features/website/routes/contact.tsx")];
 
 export default [
   index("features/website/routes/home.tsx"),
-  route("/test-combobox", "features/muslim/routes/test-combobox.tsx"),
   ...website,
   ...auth,
   ...desk,

@@ -20,8 +20,11 @@ import { Separator } from "~/components/ui/separator";
 import { Button } from "~/components/ui/button";
 import { ArrowRightIcon } from "lucide-react";
 
-export default function TodayPrayerTimesCard() {
-  const { todayPrayerTimesPromise } = useLoaderData<typeof clientLoader>();
+export default function TodayPrayerTimesCard({
+  todayPrayerTimesPromise,
+}: {
+  todayPrayerTimesPromise: Promise<any>;
+}) {
   return (
     <Card>
       <CardHeader>
