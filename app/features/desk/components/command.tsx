@@ -9,14 +9,14 @@ import {
   CommandItem,
   CommandList,
 } from "~/components/ui/command";
-import type { Menu, MenuList } from "~/features/desk/types/menu";
-import { menuRegistry } from "../menu-list";
+import type { Menu, MenuList, MenuLink } from "~/features/desk/types/menu";
+import { moduleMenuRegistry } from "../menu-list";
 
 type SearchableMenuItem = {
   label: string;
   description?: string;
-  Icon: Menu["Icon"];
-  to: NonNullable<Menu["to"]>;
+  Icon: MenuLink["Icon"];
+  to: MenuLink["to"];
   searchValue: string;
 };
 
@@ -29,26 +29,23 @@ function getSearchableMenuItems(
   parentLabels: string[],
 ): SearchableMenuItem[] {
   return items.flatMap((item) => {
-    const searchableItem = item.to
-      ? [
-          {
-            label: item.label,
-            description: item.description,
-            Icon: item.Icon,
-            to: item.to,
-            searchValue: [...parentLabels, item.label, item.description]
-              .filter(Boolean)
-              .join(" "),
-          },
-        ]
-      : [];
+    if (item.type === "group") {
+      return getSearchableMenuItems(item.children, [
+        ...parentLabels,
+        item.label ?? "",
+      ]);
+    }
 
     return [
-      ...searchableItem,
-      ...getSearchableMenuItems(item.children ?? [], [
-        ...parentLabels,
-        item.label,
-      ]),
+      {
+        label: item.label,
+        description: item.description,
+        Icon: item.Icon,
+        to: item.to,
+        searchValue: [...parentLabels, item.label, item.description]
+          .filter(Boolean)
+          .join(" "),
+      },
     ];
   });
 }
@@ -82,7 +79,7 @@ export function DeskCommand({ children }: DeskCommandProps) {
           <CommandInput placeholder="Ketik nama menu..." />
           <CommandList>
             <CommandEmpty>Menu tidak ditemukan.</CommandEmpty>
-            {menuRegistry.map((group) => {
+            {moduleMenuRegistry.map((group) => {
               const items = getSearchableMenuItems(group.children, [
                 group.label,
               ]);

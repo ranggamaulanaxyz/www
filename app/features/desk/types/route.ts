@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import type { PathPattern, UIMatch } from "react-router";
-import type { MenuList } from "./menu";
+import type { MenuNodeList } from "./menu";
 
 export type Breadcrumb = {
   label: string;
@@ -28,7 +28,7 @@ export type Handle<Data> = {
   breadcrumb?:
     Breadcrumb | ((match: UIMatch<Data, Handle<Data>>) => Breadcrumb);
   sidebarRegistry?: (match: UIMatch<Data, Handle<Data>>) => SidebarGroup[];
-  sidebarMenuRegistry?: (match: UIMatch<Data, Handle<Data>>) => MenuList;
+  sidebarMenuRegistry?: (match: UIMatch<Data, Handle<Data>>) => MenuNodeList;
 };
 
 export type Match<Data> = UIMatch<Data, Handle<Data>>;

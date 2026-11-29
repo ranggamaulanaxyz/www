@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { ChevronRightIcon, CommandIcon, SearchIcon } from "lucide-react";
-import { Fragment, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Link,
   matchPath,
@@ -22,9 +22,10 @@ import {
   SidebarMenuSubItem,
 } from "~/components/ui/sidebar";
 import { DeskCommand } from "./command";
-import type { Match, SidebarItem } from "../types/route";
+import type { Match } from "../types/route";
 import { Kbd } from "~/components/ui/kbd";
-import type { Menu } from "../types/menu";
+import type { Menu, MenuGroup, MenuLink } from "../types/menu";
+import { getMenuLinkList } from "../menu-list";
 import {
   Collapsible,
   CollapsibleContent,
@@ -33,11 +34,17 @@ import {
 
 export default function DeskSidebar() {
   const matches = useMatches() as Match<unknown>[];
+
   const sidebarMenuMatch = matches
     .reverse()
     .find((match) => match.handle?.sidebarMenuRegistry);
+
   const sidebarMenu =
     sidebarMenuMatch?.handle.sidebarMenuRegistry?.(sidebarMenuMatch) || [];
+
+  const rootSidebarMenu = sidebarMenu.at(0);
+  const HeaderIcon = rootSidebarMenu?.Icon || CommandIcon;
+
   return (
     <Sidebar>
       <SidebarHeader>
@@ -48,11 +55,17 @@ export default function DeskSidebar() {
               render={
                 <Link to="/desk">
                   <div className="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded">
-                    <CommandIcon className="size-4" />
+                    <HeaderIcon
+                      className={cn("size-4", rootSidebarMenu?.color)}
+                    />
                   </div>
                   <div className="grid flex-1 text-left text-sm leading-tight">
-                    <span className="truncate font-medium">Desk</span>
-                    <span className="truncate text-xs">v1.0.0</span>
+                    <span className="truncate font-medium">
+                      {rootSidebarMenu?.label || "Desk"}
+                    </span>
+                    <span className="truncate text-xs">
+                      {rootSidebarMenu?.description || "V1.0.0"}
+                    </span>
                   </div>
                 </Link>
               }
@@ -78,39 +91,39 @@ export default function DeskSidebar() {
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
-        {sidebarMenu.map((group, index) => (
-          <SidebarGroup key={index}>
-            {group.label && (
-              <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
-            )}
-            <SidebarMenu>
-              {group.children?.map((menu, index) => {
-                return <DeskSidebarMenuItem key={index} {...menu} />;
-              })}
-            </SidebarMenu>
-          </SidebarGroup>
-        ))}
+        {rootSidebarMenu?.type === "module" &&
+          rootSidebarMenu.children.map((group) => (
+            <SidebarGroup key={group.id}>
+              {group.label && !group.hideLabelFromSidebar && (
+                <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+              )}
+              <SidebarMenu>
+                {group.children.map((menu) => (
+                  <DeskSidebarMenuItem key={menu.id} menu={menu} />
+                ))}
+              </SidebarMenu>
+            </SidebarGroup>
+          ))}
       </SidebarContent>
     </Sidebar>
   );
 }
 
-function DeskSidebarMenuItem(props: Menu) {
-  if (props.children?.length) {
-    return <DeskSidebarMenuSubMenu {...props} />;
+function DeskSidebarMenuItem({ menu }: { menu: Menu }) {
+  if (menu.type === "group") {
+    return <DeskSidebarMenuSubMenu menu={menu} />;
   }
 
-  if (props.to) {
-    return <DeskSidebarMenuLink to={props.to} {...props} />;
-  }
+  return <DeskSidebarMenuLink {...menu} />;
 }
 
 function DeskSidebarMenuLink({
   to,
   Icon,
-  ...props
-}: Menu & { to: { pathname?: string; search?: string; hashtag?: string } }) {
-  const match = useMatch(props.matchPattern || "");
+  label,
+  matchPattern,
+}: MenuLink) {
+  const match = useMatch(matchPattern || to.pathname || "");
   return (
     <SidebarMenuItem>
       <SidebarMenuButton
@@ -118,7 +131,7 @@ function DeskSidebarMenuLink({
         render={
           <Link to={to}>
             {Icon && <Icon />}
-            <span>{props.label}</span>
+            <span>{label}</span>
           </Link>
         }
       />
@@ -126,16 +139,16 @@ function DeskSidebarMenuLink({
   );
 }
 
-function DeskSidebarMenuSubMenu({ Icon, matchPattern, children, label }: Menu) {
+function DeskSidebarMenuSubMenu({ menu }: { menu: MenuGroup }) {
+  const { Icon, matchPattern, children, label } = menu;
   const location = useLocation();
-  const isActive = useCallback(() => {
-    if (isSidebarMenuActive({ matchPattern }, location.pathname)) {
-      return true;
-    }
-    return children?.some((child) =>
-      isSidebarMenuActive(child, location.pathname),
-    );
-  }, [matchPattern, location, children]);
+  const links = useMemo(() => getMenuLinkList(children), [children]);
+  const isActive = useCallback(
+    () =>
+      isSidebarMenuActive({ matchPattern }, location.pathname) ||
+      links.some((link) => isSidebarMenuActive(link, location.pathname)),
+    [matchPattern, location.pathname, links],
+  );
   const [open, setOpen] = useState(true);
 
   useEffect(() => {
@@ -163,8 +176,8 @@ function DeskSidebarMenuSubMenu({ Icon, matchPattern, children, label }: Menu) {
         />
         <CollapsibleContent>
           <SidebarMenuSub>
-            {children?.map((child, index) => (
-              <DeskSidebarSubMenuItem key={index} {...child} />
+            {links.map((child) => (
+              <DeskSidebarSubMenuItem key={child.id} {...child} />
             ))}
           </SidebarMenuSub>
         </CollapsibleContent>
@@ -173,38 +186,32 @@ function DeskSidebarMenuSubMenu({ Icon, matchPattern, children, label }: Menu) {
   );
 }
 
-function DeskSidebarSubMenuItem({ to, matchPattern, Icon, label }: Menu) {
-  const match = useMatch(`${matchPattern}`);
+function DeskSidebarSubMenuItem({
+  to,
+  matchPattern,
+  Icon,
+  label,
+}: MenuLink) {
+  const match = useMatch(matchPattern || to.pathname || "");
   return (
     <SidebarMenuSubItem>
       <SidebarMenuSubButton
         isActive={!!match}
         render={
-          to && (
-            <Link to={to}>
-              {Icon && <Icon />}
-              <span>{label}</span>
-            </Link>
-          )
-        }
-      >
-        {!to && (
-          <Fragment>
+          <Link to={to}>
             {Icon && <Icon />}
             <span>{label}</span>
-          </Fragment>
-        )}
-      </SidebarMenuSubButton>
+          </Link>
+        }
+      />
     </SidebarMenuSubItem>
   );
 }
 
 function isSidebarMenuActive(
-  menu: Pick<Menu, "matchPattern">,
+  menu: Pick<Menu, "matchPattern"> & { to?: MenuLink["to"] },
   pathname: string,
 ) {
-  const pattern = menu.matchPattern;
-  if (!pattern) return false;
-
-  return !!matchPath(pattern, pathname);
+  const pattern = menu.matchPattern ?? menu.to?.pathname;
+  return pattern ? !!matchPath(pattern, pathname) : false;
 }

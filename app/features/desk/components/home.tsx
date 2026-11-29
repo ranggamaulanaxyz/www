@@ -18,32 +18,51 @@ import {
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuPortal,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "~/components/ui/dropdown-menu";
-import { homeMenuRegistry } from "../menu-list";
+import { getMenuLinkList, moduleMenuRegistry } from "../menu-list";
 import type { Menu } from "../types/menu";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "~/components/ui/card";
+import { Fragment } from "react/jsx-runtime";
 
-function MenuTitle({ to, label }: Menu) {
-  if (to) {
+function MenuTitle({ menu }: { menu: Menu }) {
+  const firstLink = getMenuLinkList([menu]).at(0);
+
+  if (firstLink) {
     return (
       <ItemTitle>
-        <Link to={to}>{label}</Link>
+        <Link to={firstLink.to}>{menu.label}</Link>
       </ItemTitle>
     );
   }
 
-  return <ItemTitle>{label}</ItemTitle>;
+  return <ItemTitle>{menu.label}</ItemTitle>;
 }
 
-function MenuActionButton({ to }: Menu) {
-  if (to) {
+function MenuActionButton({ menu }: { menu: Menu }) {
+  const children = menu.type === "group" ? menu.children : [];
+  const hasActions = !!menu.actions?.length;
+  const hasChildren = children.length > 0;
+
+  if (!hasActions && !hasChildren && menu.type === "link") {
     return (
       <Button
         nativeButton={false}
         size="icon"
         variant="outline"
         render={
-          <Link to={to}>
+          <Link to={menu.to}>
             <ArrowRightIcon />
           </Link>
         }
@@ -51,12 +70,7 @@ function MenuActionButton({ to }: Menu) {
     );
   }
 
-  return null;
-}
-
-function MenuActions(menu: Menu) {
-  const { actions } = menu;
-  if (actions?.length) {
+  if (hasActions || hasChildren) {
     return (
       <DropdownMenu>
         <DropdownMenuTrigger
@@ -67,36 +81,88 @@ function MenuActions(menu: Menu) {
           }
         />
         <DropdownMenuContent>
-          <DropdownMenuGroup>
-            {actions.map((action) => {
-              const ActionIcon = action.Icon;
-
-              if (action.to) {
-                return (
-                  <DropdownMenuItem
-                    key={action.label}
-                    render={
-                      <Link to={action.to}>
-                        <ActionIcon />
-                        <span>{action.label}</span>
-                      </Link>
-                    }
-                  />
-                );
-              }
-              return (
-                <DropdownMenuItem key={action.label}>
-                  {action.label}
-                </DropdownMenuItem>
-              );
-            })}
-          </DropdownMenuGroup>
+          <MenuDropdownGroups actions={menu.actions} children={children} />
         </DropdownMenuContent>
       </DropdownMenu>
     );
   }
 
-  return <MenuActionButton {...menu} />;
+  return null;
+}
+
+function MenuDropdownGroups({
+  actions,
+  children,
+}: {
+  actions?: Menu[];
+  children?: Menu[];
+}) {
+  const hasActions = !!actions?.length;
+  const hasChildren = !!children?.length;
+
+  return (
+    <Fragment>
+      {hasActions && (
+        <DropdownMenuGroup>
+          {actions.map((action) => (
+            <MenuDropdownItem key={action.id} menu={action} />
+          ))}
+        </DropdownMenuGroup>
+      )}
+      {hasActions && hasChildren && <DropdownMenuSeparator />}
+      {hasChildren && (
+        <DropdownMenuGroup>
+          {children.map((child) => (
+            <MenuDropdownItem key={child.id} menu={child} />
+          ))}
+        </DropdownMenuGroup>
+      )}
+    </Fragment>
+  );
+}
+
+function MenuDropdownItem({ menu }: { menu: Menu }) {
+  if (menu.type === "link") {
+    const Icon = menu.Icon;
+
+    return (
+      <DropdownMenuItem
+        render={
+          <Link to={menu.to}>
+            <Icon />
+            <span>{menu.label}</span>
+          </Link>
+        }
+      />
+    );
+  }
+
+  const Icon = menu.Icon;
+  const hasActions = !!menu.actions?.length;
+  const hasChildren = menu.children.length > 0;
+
+  if (!hasActions && !hasChildren) {
+    return (
+      <DropdownMenuItem disabled>
+        {Icon && <Icon />}
+        <span>{menu.label}</span>
+      </DropdownMenuItem>
+    );
+  }
+
+  return (
+    <DropdownMenuSub>
+      <DropdownMenuSubTrigger>
+        {Icon && <Icon />}
+        <span>{menu.label}</span>
+      </DropdownMenuSubTrigger>
+      <DropdownMenuPortal>
+        <DropdownMenuSubContent>
+          <MenuDropdownGroups actions={menu.actions} children={menu.children} />
+        </DropdownMenuSubContent>
+      </DropdownMenuPortal>
+    </DropdownMenuSub>
+  );
 }
 
 export default function Home() {
@@ -118,44 +184,57 @@ export default function Home() {
           </div>
         </div>
       </header>
-      <main className="grid gap-2">
-        {homeMenuRegistry.map((group) => {
-          const GroupIcon = group.Icon;
+      <main className="columns-1 gap-4 md:columns-2 lg:columns-3">
+        {moduleMenuRegistry.map((module) => {
+          const ModuleIcon = module.Icon;
           return (
-            <section key={group.label} className="grid gap-1">
+            <section
+              key={module.id}
+              className="mb-4 flex w-full break-inside-avoid flex-col gap-2"
+            >
               <h2 className="flex items-center gap-2">
-                <GroupIcon className="size-4" />
-                {group.label}
+                {ModuleIcon && <ModuleIcon className="size-4" />}
+                {module.label}
               </h2>
-              <ItemGroup className="grid gap-0 md:grid-cols-3 md:gap-4">
-                {group.children?.map((menu) => {
-                  const MenuIcon = menu.Icon;
-                  return (
-                    <Item
-                      key={menu.label}
-                      variant="outline"
-                      className="not-first:border-t-0 md:not-first:border-t"
-                    >
-                      <ItemMedia variant="icon">
-                        <span
-                          className={`text-background flex size-6 items-center justify-center rounded ${menu.color ?? "bg-primary"}`}
+              {module.children.map((group) => (
+                <Card key={group.id} className="pb-0" size="sm">
+                  <CardHeader>
+                    {group.label && <CardTitle>{group.label}</CardTitle>}
+                    {group.description && (
+                      <CardDescription>{group.description}</CardDescription>
+                    )}
+                  </CardHeader>
+                  <ItemGroup className="gap-0">
+                    {group.children.map((menu) => {
+                      const MenuIcon = menu.Icon;
+                      return (
+                        <Item
+                          key={menu.id}
+                          className="border-x-0 border-b-0"
+                          variant="outline"
                         >
-                          <MenuIcon />
-                        </span>
-                      </ItemMedia>
-                      <ItemContent>
-                        <ItemTitle>
-                          <MenuTitle {...menu} />
-                        </ItemTitle>
-                        <ItemDescription>{menu.description}</ItemDescription>
-                      </ItemContent>
-                      <ItemActions>
-                        <MenuActions {...menu} />
-                      </ItemActions>
-                    </Item>
-                  );
-                })}
-              </ItemGroup>
+                          <ItemMedia variant="icon">
+                            <span
+                              className={`text-background flex size-6 items-center justify-center rounded ${menu.color ?? "bg-primary"}`}
+                            >
+                              {MenuIcon && <MenuIcon />}
+                            </span>
+                          </ItemMedia>
+                          <ItemContent>
+                            <MenuTitle menu={menu} />
+                            <ItemDescription>
+                              {menu.description}
+                            </ItemDescription>
+                          </ItemContent>
+                          <ItemActions>
+                            <MenuActionButton menu={menu} />
+                          </ItemActions>
+                        </Item>
+                      );
+                    })}
+                  </ItemGroup>
+                </Card>
+              ))}
             </section>
           );
         })}

@@ -5,7 +5,7 @@ import { getSidebarMenuList } from "~/features/desk/menu-list";
 
 export const handle = {
   sidebarMenuRegistry: () => {
-    return getSidebarMenuList("module_religion");
+    return getSidebarMenuList("religion");
   },
 } satisfies Handle<Route.ComponentProps["loaderData"]>;
 
