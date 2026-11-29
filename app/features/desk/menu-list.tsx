@@ -48,22 +48,14 @@ export const menuRegistry = [
           },
           {
             id: "menu_prayer_times",
-            type: "group",
+            type: "link",
             label: "Jadwal Shalat",
             description: "Jadwal shalat harian, mingguan dan bulanan.",
+            to: {
+              pathname: "/desk/muslim/prayer/times",
+            },
             Icon: ClockIcon,
             color: "bg-amber-600",
-            children: [
-              {
-                id: "menu_prayer_today_times",
-                type: "link",
-                label: "Bulan Ini",
-                to: {
-                  pathname: "/desk/muslim/prayer/times",
-                },
-                Icon: CalendarCheckIcon,
-              },
-            ],
           },
           {
             id: "alquran",
