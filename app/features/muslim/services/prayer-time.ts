@@ -25,9 +25,9 @@ export async function getTodayPrayerTimes(
   }
 
   const data = await fetchTodayPrayerTimes(cityId, options);
-  const schedule = Object.values(data.jadwal).at(0);
-  if (!schedule) {
+  const times = Object.values(data.jadwal).at(0);
+  if (!times) {
     throw new TodayScheduleNotFoundError("Today prayer times not found");
   }
-  return { city: data.kabko, schedule };
+  return { city: data.kabko, times };
 }

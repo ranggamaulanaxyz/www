@@ -4,7 +4,7 @@ import {
   fetchTodayPrayerTimesResponseSchema,
 } from "./schemas";
 
-const baseUrl = new URL("https://api.myquran.com/v3/shalat");
+const baseUrl = new URL("https://api.myquran.com/v3/sholat/");
 function resolveUrl(
   url: string | URL,
   searchParams?: string | string[][] | Record<string, string> | URLSearchParams,
@@ -16,7 +16,7 @@ function resolveUrl(
 }
 
 export async function fetchPrayerTimeCities(id: "all" | string) {
-  const url = resolveUrl(`/kabkota/${id}`);
+  const url = resolveUrl(`kabkota/${id}`);
   try {
     const response = await fetch(url);
     const responseJson: unknown = await response.json();
@@ -42,7 +42,7 @@ export async function fetchPrayerTimeCities(id: "all" | string) {
 }
 
 export async function fetchPrayerTimes(cityId: string, period: string) {
-  const url = resolveUrl(`/shalat/${cityId}/${period}`);
+  const url = resolveUrl(`shalat/${cityId}/${period}`);
   try {
     const response = await fetch(url);
     const responseJson = await response.json();
@@ -65,7 +65,12 @@ export async function fetchTodayPrayerTimes(
   cityId: string,
   options?: { tz?: string; utc?: string },
 ) {
-  const url = resolveUrl(`/jadwal/${cityId}/today`, options);
+  const url = resolveUrl(`jadwal/${cityId}/today`, {
+    tz: options?.tz ?? "Asia/Makassar",
+    utc: options?.utc ?? "Asia/Makassar",
+  });
+
+  console.log(url);
 
   try {
     const response = await fetch(url);
