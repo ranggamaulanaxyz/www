@@ -10,10 +10,7 @@ export async function getPrayerTimesLocation(id: "all" | string = "all") {
 }
 export async function getTodayPrayerTimes(
   cityId?: string,
-  options?: {
-    tz?: string;
-    utc?: string;
-  },
+  options?: { tz?: string },
 ) {
   if (!cityId) {
     const cities = await getPrayerTimesLocation();

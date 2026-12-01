@@ -8,8 +8,9 @@ import {
   CardHeader,
   CardTitle,
 } from "~/components/ui/card";
-import { Await, Link } from "react-router";
+import { Await, Link, useRouteLoaderData } from "react-router";
 import { Separator } from "~/components/ui/separator";
+import type { clientLoader as deskClientLoader } from "~/features/desk/routes/desk";
 import { Button } from "~/components/ui/button";
 import {
   ArrowRightIcon,
@@ -41,23 +42,96 @@ import {
 import { ButtonGroup, ButtonGroupText } from "~/components/ui/button-group";
 import { Skeleton } from "~/components/ui/skeleton";
 
+/**
+ * MyQuran returns prayer times as wall-clock times in Asia/Jakarta (WIB).
+ * They are converted to the user's timezone before being displayed.
+ */
+const PRAYER_TIMES_TIME_ZONE = "Asia/Jakarta";
+const DAY_IN_MS = 24 * 60 * 60 * 1000;
+
+function resolveTimeZone(timeZone?: string): string {
+  if (timeZone) {
+    try {
+      // Throws when the IANA timezone is invalid.
+      new Intl.DateTimeFormat("en-US", { timeZone });
+      return timeZone;
+    } catch {
+      // Fall back to the browser timezone below.
+    }
+  }
+
+  return Intl.DateTimeFormat().resolvedOptions().timeZone;
+}
+
+function useUserTimeZone(): string {
+  const deskData = useRouteLoaderData<typeof deskClientLoader>(
+    "features/desk/routes/desk",
+  );
+
+  return resolveTimeZone(deskData?.user?.timeZone);
+}
+
+type PrayerTimesSchedule = {
+  tanggal: string;
+  imsak: string;
+  subuh: string;
+  terbit: string;
+  dhuha: string;
+  dzuhur: string;
+  ashar: string;
+  maghrib: string;
+  isya: string;
+};
+
+function parseScheduleDate(tanggal: string): string {
+  // The API formats the date as "Selasa, 01/12/2026".
+  const match = tanggal.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+  if (!match) {
+    return formatInTimeZone(new Date(), PRAYER_TIMES_TIME_ZONE, "yyyy-MM-dd");
+  }
+
+  const [, day, month, year] = match;
+  return `${year}-${month}-${day}`;
+}
+
+function toInstant(date: string, time: string): Date {
+  return fromZonedTime(`${date} ${time}`, PRAYER_TIMES_TIME_ZONE);
+}
+
+function formatPrayerTime(
+  date: string,
+  time: string,
+  timeZone: string,
+): string {
+  return formatInTimeZone(toInstant(date, time), timeZone, "HH:mm");
+}
+
 export default function TodayPrayerTimesCard() {
   const [promise] = useState(getTodayPrayerTimes());
+  const timeZone = useUserTimeZone();
 
   return (
     <Card className="pt-0" size="sm">
       <Suspense
         fallback={
-          <TodayPrayerTimesCardContent ready={false}>
-            <TodayPrayerTimesItemList ready={false} />
+          <TodayPrayerTimesCardContent ready={false} timeZone={timeZone}>
+            <TodayPrayerTimesItemList ready={false} timeZone={timeZone} />
           </TodayPrayerTimesCardContent>
         }
       >
         <Await resolve={promise}>
           {({ city, times }) => {
             return (
-              <TodayPrayerTimesCardContent ready={true} location={city}>
-                <TodayPrayerTimesItemList ready={true} times={times} />
+              <TodayPrayerTimesCardContent
+                ready={true}
+                location={city}
+                timeZone={timeZone}
+              >
+                <TodayPrayerTimesItemList
+                  ready={true}
+                  times={times}
+                  timeZone={timeZone}
+                />
               </TodayPrayerTimesCardContent>
             );
           }}
@@ -71,11 +145,13 @@ type TodayPrayerTimesCardContent = {
   children: ReactNode;
   location?: string;
   ready: boolean;
+  timeZone: string;
 };
 
 function TodayPrayerTimesCardContent({
   ready,
   location,
+  timeZone,
   children,
 }: TodayPrayerTimesCardContent) {
   return (
@@ -93,7 +169,9 @@ function TodayPrayerTimesCardContent({
       <CardHeader>
         <CardTitle>JADWAL HARI INI</CardTitle>
         <CardAction>
-          <Badge>{new Date().toDateString()}</Badge>
+          <Badge>
+            {formatInTimeZone(new Date(), timeZone, "eee, dd MMM yyyy")}
+          </Badge>
         </CardAction>
       </CardHeader>
       <CardContent>{children}</CardContent>
@@ -152,28 +230,22 @@ function TodayPrayerTimesItem({
 function TodayPrayerTimesItemList({
   times,
   ready,
+  timeZone,
 }: {
-  times?: {
-    tanggal: string;
-    imsak: string;
-    subuh: string;
-    terbit: string;
-    dhuha: string;
-    dzuhur: string;
-    ashar: string;
-    maghrib: string;
-    isya: string;
-  };
+  times?: PrayerTimesSchedule;
   ready: boolean;
+  timeZone: string;
 }) {
-  const date = times?.tanggal ?? "";
+  const date = times ? parseScheduleDate(times.tanggal) : "";
+  const time = (value?: string) =>
+    value ? formatPrayerTime(date, value, timeZone) : undefined;
 
   return (
     <ItemGroup>
       <TodayPrayerTimesItem
         Icon={MoonStarIcon}
         title="Imsak"
-        time={times?.imsak}
+        time={time(times?.imsak)}
         ready={ready}
         active={
           ready && !!times && isActivePrayerTime(date, times.imsak, times.subuh)
@@ -182,7 +254,7 @@ function TodayPrayerTimesItemList({
       <TodayPrayerTimesItem
         Icon={SunriseIcon}
         title="Subuh"
-        time={times?.subuh}
+        time={time(times?.subuh)}
         ready={ready}
         active={
           ready &&
@@ -193,7 +265,7 @@ function TodayPrayerTimesItemList({
       <TodayPrayerTimesItem
         Icon={SunMediumIcon}
         title="Terbit"
-        time={times?.terbit}
+        time={time(times?.terbit)}
         ready={ready}
         active={
           ready &&
@@ -204,7 +276,7 @@ function TodayPrayerTimesItemList({
       <TodayPrayerTimesItem
         Icon={SunMediumIcon}
         title="Dhuha"
-        time={times?.dhuha}
+        time={time(times?.dhuha)}
         ready={ready}
         active={
           ready &&
@@ -215,7 +287,7 @@ function TodayPrayerTimesItemList({
       <TodayPrayerTimesItem
         Icon={SunIcon}
         title="Dzuhur"
-        time={times?.dzuhur}
+        time={time(times?.dzuhur)}
         ready={ready}
         active={
           ready &&
@@ -226,7 +298,7 @@ function TodayPrayerTimesItemList({
       <TodayPrayerTimesItem
         Icon={SunDimIcon}
         title="Ashar"
-        time={times?.ashar}
+        time={time(times?.ashar)}
         ready={ready}
         active={
           ready &&
@@ -237,7 +309,7 @@ function TodayPrayerTimesItemList({
       <TodayPrayerTimesItem
         Icon={SunsetIcon}
         title="Maghrib"
-        time={times?.maghrib}
+        time={time(times?.maghrib)}
         ready={ready}
         active={
           ready &&
@@ -248,7 +320,7 @@ function TodayPrayerTimesItemList({
       <TodayPrayerTimesItem
         Icon={MoonIcon}
         title="Isya"
-        time={times?.isya}
+        time={time(times?.isya)}
         ready={ready}
         active={
           ready && !!times && isActivePrayerTime(date, times.isya, "24:00")
@@ -259,33 +331,26 @@ function TodayPrayerTimesItemList({
 }
 
 function isActivePrayerTime(
-  _date: string,
+  date: string,
   time: string,
   nextTime: string,
-  options?: { timeZone?: string },
 ): boolean {
-  const timeZone = options?.timeZone ?? "UTC";
   const now = new Date();
-  const localDate = formatInTimeZone(now, timeZone, "yyyy-MM-dd");
 
-  const prayerTime = fromZonedTime(`${localDate} ${time}`, timeZone);
+  const prayerInstant = toInstant(date, time);
 
-  let nextPrayerTime: Date;
+  let nextPrayerInstant: Date;
   if (nextTime.trim() === "24:00") {
-    nextPrayerTime = fromZonedTime(`${localDate} 00:00`, timeZone);
-    nextPrayerTime = new Date(nextPrayerTime.getTime() + 24 * 60 * 60 * 1000);
+    nextPrayerInstant = new Date(
+      toInstant(date, "00:00").getTime() + DAY_IN_MS,
+    );
   } else {
-    nextPrayerTime = fromZonedTime(`${localDate} ${nextTime}`, timeZone);
+    nextPrayerInstant = toInstant(date, nextTime);
 
-    if (nextPrayerTime <= prayerTime) {
-      nextPrayerTime = new Date(nextPrayerTime.getTime() + 24 * 60 * 60 * 1000);
+    if (nextPrayerInstant <= prayerInstant) {
+      nextPrayerInstant = new Date(nextPrayerInstant.getTime() + DAY_IN_MS);
     }
   }
 
-  console.log(now);
-  console.log(prayerTime);
-  console.log(nextPrayerTime);
-  console.log(now >= prayerTime && now < nextPrayerTime);
-
-  return now >= prayerTime && now < nextPrayerTime;
+  return now >= prayerInstant && now < nextPrayerInstant;
 }

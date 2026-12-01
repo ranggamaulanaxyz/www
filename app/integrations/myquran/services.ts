@@ -63,14 +63,12 @@ export async function fetchPrayerTimes(cityId: string, period: string) {
 
 export async function fetchTodayPrayerTimes(
   cityId: string,
-  options?: { tz?: string; utc?: string },
+  options?: { tz?: string },
 ) {
-  const url = resolveUrl(`jadwal/${cityId}/today`, {
-    tz: options?.tz ?? "Asia/Makassar",
-    utc: options?.utc ?? "Asia/Makassar",
-  });
-
-  console.log(url);
+  const url = resolveUrl(
+    `jadwal/${cityId}/today`,
+    options?.tz ? { tz: options.tz } : undefined,
+  );
 
   try {
     const response = await fetch(url);
