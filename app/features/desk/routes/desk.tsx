@@ -26,14 +26,11 @@ export const links: Route.LinksFunction = () => [
 
 export async function clientLoader({ context }: Route.ClientLoaderArgs) {
   const supabase = context.get(supabaseClientContext);
-  const user = await getUserBySession(supabase);
-  const todayPrayerTimesPromise = getTodayPrayerTimes(user?.prayerTimesCityId, {
-    tz: user?.timeZone,
-  });
+  const userPromise = getUserBySession(supabase);
 
   registerServiceWorker();
 
-  return { todayPrayerTimesPromise, user };
+  return { userPromise };
 }
 
 export default function Desk() {

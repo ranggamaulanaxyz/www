@@ -1,25 +1,19 @@
-import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
+import { formatInTimeZone } from "date-fns-tz";
 import { Fragment, Suspense, useState, type ReactNode } from "react";
 import {
   Card,
   CardAction,
   CardContent,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from "~/components/ui/card";
-import { Await, Link, useRouteLoaderData } from "react-router";
-import { Separator } from "~/components/ui/separator";
-import type { clientLoader as deskClientLoader } from "~/features/desk/routes/desk";
+import { Await } from "react-router";
 import { Button } from "~/components/ui/button";
 import {
-  ArrowRightIcon,
   BellIcon,
   MapPin,
   MoonIcon,
-  MoonStar,
   MoonStarIcon,
-  SunDim,
   SunDimIcon,
   SunIcon,
   SunMediumIcon,
@@ -33,78 +27,19 @@ import {
   Item,
   ItemActions,
   ItemContent,
-  ItemDescription,
   ItemGroup,
-  ItemHeader,
   ItemMedia,
   ItemTitle,
 } from "~/components/ui/item";
 import { ButtonGroup, ButtonGroupText } from "~/components/ui/button-group";
 import { Skeleton } from "~/components/ui/skeleton";
-
-/**
- * MyQuran returns prayer times as wall-clock times in Asia/Jakarta (WIB).
- * They are converted to the user's timezone before being displayed.
- */
-const PRAYER_TIMES_TIME_ZONE = "Asia/Jakarta";
-const DAY_IN_MS = 24 * 60 * 60 * 1000;
-
-function resolveTimeZone(timeZone?: string): string {
-  if (timeZone) {
-    try {
-      // Throws when the IANA timezone is invalid.
-      new Intl.DateTimeFormat("en-US", { timeZone });
-      return timeZone;
-    } catch {
-      // Fall back to the browser timezone below.
-    }
-  }
-
-  return Intl.DateTimeFormat().resolvedOptions().timeZone;
-}
-
-function useUserTimeZone(): string {
-  const deskData = useRouteLoaderData<typeof deskClientLoader>(
-    "features/desk/routes/desk",
-  );
-
-  return resolveTimeZone(deskData?.user?.timeZone);
-}
-
-type PrayerTimesSchedule = {
-  tanggal: string;
-  imsak: string;
-  subuh: string;
-  terbit: string;
-  dhuha: string;
-  dzuhur: string;
-  ashar: string;
-  maghrib: string;
-  isya: string;
-};
-
-function parseScheduleDate(tanggal: string): string {
-  // The API formats the date as "Selasa, 01/12/2026".
-  const match = tanggal.match(/(\d{2})\/(\d{2})\/(\d{4})/);
-  if (!match) {
-    return formatInTimeZone(new Date(), PRAYER_TIMES_TIME_ZONE, "yyyy-MM-dd");
-  }
-
-  const [, day, month, year] = match;
-  return `${year}-${month}-${day}`;
-}
-
-function toInstant(date: string, time: string): Date {
-  return fromZonedTime(`${date} ${time}`, PRAYER_TIMES_TIME_ZONE);
-}
-
-function formatPrayerTime(
-  date: string,
-  time: string,
-  timeZone: string,
-): string {
-  return formatInTimeZone(toInstant(date, time), timeZone, "HH:mm");
-}
+import { useUserTimeZone } from "../hooks/use-user-timezone";
+import {
+  formatPrayerTime,
+  isActivePrayerTime,
+  parseScheduleDate,
+} from "../utils/date";
+import type { PrayerTimes } from "../types";
 
 export default function TodayPrayerTimesCard() {
   const [promise] = useState(getTodayPrayerTimes());
@@ -141,7 +76,7 @@ export default function TodayPrayerTimesCard() {
   );
 }
 
-type TodayPrayerTimesCardContent = {
+type TodayPrayerTimesCardContentProps = {
   children: ReactNode;
   location?: string;
   ready: boolean;
@@ -153,12 +88,12 @@ function TodayPrayerTimesCardContent({
   location,
   timeZone,
   children,
-}: TodayPrayerTimesCardContent) {
+}: TodayPrayerTimesCardContentProps) {
   return (
     <Fragment>
       <div className="bg-emerald-900 p-(--card-spacing) text-white">
         <div className="flex justify-between">
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1 text-base">
             <span className="text-amber-400">
               <MapPin />
             </span>
@@ -232,7 +167,7 @@ function TodayPrayerTimesItemList({
   ready,
   timeZone,
 }: {
-  times?: PrayerTimesSchedule;
+  times?: PrayerTimes;
   ready: boolean;
   timeZone: string;
 }) {
@@ -328,29 +263,4 @@ function TodayPrayerTimesItemList({
       />
     </ItemGroup>
   );
-}
-
-function isActivePrayerTime(
-  date: string,
-  time: string,
-  nextTime: string,
-): boolean {
-  const now = new Date();
-
-  const prayerInstant = toInstant(date, time);
-
-  let nextPrayerInstant: Date;
-  if (nextTime.trim() === "24:00") {
-    nextPrayerInstant = new Date(
-      toInstant(date, "00:00").getTime() + DAY_IN_MS,
-    );
-  } else {
-    nextPrayerInstant = toInstant(date, nextTime);
-
-    if (nextPrayerInstant <= prayerInstant) {
-      nextPrayerInstant = new Date(nextPrayerInstant.getTime() + DAY_IN_MS);
-    }
-  }
-
-  return now >= prayerInstant && now < nextPrayerInstant;
 }
